@@ -26,3 +26,13 @@ cbindgen -o scryer_prolog.h
 
 All the API functions are documented in the source and in the generated header.
 There are also examples of usage from C in the `c_examples` directory.
+
+## Test Examples
+
+The `c_examples/basic/` directory contains several test programs:
+
+- `main.c` - Original basic example
+- `edge_test.c` - Edge cases (empty bindings, mixed types)
+- `list_test.c` - List handling examples
+- `advanced_list_test.c` - Complex list operations
+
