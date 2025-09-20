@@ -305,14 +305,17 @@ pub unsafe extern "C" fn scryer_leaf_answer_unwrap_exception(
     error
 }
 
-/// Unwraps the bindings from a [`LeafAnswer`].
+/// Unwraps the bindings from a [`LeafAnswer`] as a compound term.
 ///
-/// On success updates `bindings` with a pointer to a [`Bindings`].
+/// On success updates `bindings_term` with a pointer to a [`Term`] representing
+/// all variable bindings as a compound term. Each binding is represented as
+/// a `=/2` term where the first argument is the variable name and the second
+/// is the bound value.
 ///
 /// # Errors
 ///
 /// If the `LeafAnswer` is not a leaf answer (aka, it's an exception, true
-/// or false), this returns [`Error::Error`] and updates `bindings` to a null
+/// or false), this returns [`Error::Error`] and updates `bindings_term` to a null
 /// pointer.
 ///
 /// # Safety
@@ -322,20 +325,42 @@ pub unsafe extern "C" fn scryer_leaf_answer_unwrap_exception(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn scryer_leaf_answer_unwrap_bindings(
     leaf_answer: &LeafAnswer,
-    bindings: *mut *mut Bindings,
+    bindings_term: *mut *mut Term,
 ) -> Error {
     let (error, bindings_ptr) = match &leaf_answer.0 {
         LeafAnswerInner::Success(inner) => match inner {
-            scryer_prolog::LeafAnswer::LeafAnswer { bindings, .. } => (
-                Error::Success,
-                Box::into_raw(Box::new(Bindings(bindings.clone()))),
-            ),
+            scryer_prolog::LeafAnswer::LeafAnswer { bindings, .. } => {
+                // Convert bindings to a compound term with functor "bindings"
+                // Each binding becomes a =/2 term: =(VarName, Value)
+                let binding_terms: Vec<scryer_prolog::Term> = bindings
+                    .iter()
+                    .map(|(var_name, term)| {
+                        scryer_prolog::Term::Compound(
+                            "=".to_string(),
+                            vec![
+                                scryer_prolog::Term::Atom(var_name.clone()),
+                                term.clone(),
+                            ],
+                        )
+                    })
+                    .collect();
+
+                let bindings_compound = scryer_prolog::Term::Compound(
+                    "bindings".to_string(),
+                    binding_terms,
+                );
+
+                (
+                    Error::Success,
+                    Box::into_raw(Box::new(Term(bindings_compound))),
+                )
+            },
             _ => (Error::Error, std::ptr::null_mut()),
         },
         LeafAnswerInner::Error(_) => (Error::Error, std::ptr::null_mut()),
     };
 
-    unsafe { *bindings = bindings_ptr };
+    unsafe { *bindings_term = bindings_ptr };
 
     error
 }

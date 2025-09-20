@@ -210,14 +210,17 @@ enum scryer_Error scryer_leaf_answer_unwrap_exception(const struct scryer_LeafAn
                                                       struct scryer_Term **term);
 
 /**
- * Unwraps the bindings from a [`LeafAnswer`].
+ * Unwraps the bindings from a [`LeafAnswer`] as a compound term.
  *
- * On success updates `bindings` with a pointer to a [`Bindings`].
+ * On success updates `bindings_term` with a pointer to a [`Term`] representing
+ * all variable bindings as a compound term. Each binding is represented as
+ * a `=/2` term where the first argument is the variable name and the second
+ * is the bound value.
  *
  * # Errors
  *
  * If the `LeafAnswer` is not a leaf answer (aka, it's an exception, true
- * or false), this returns [`Error::Error`] and updates `bindings` to a null
+ * or false), this returns [`Error::Error`] and updates `bindings_term` to a null
  * pointer.
  *
  * # Safety
@@ -226,7 +229,7 @@ enum scryer_Error scryer_leaf_answer_unwrap_exception(const struct scryer_LeafAn
  * [`scryer_query_state_next_answer`].
  */
 enum scryer_Error scryer_leaf_answer_unwrap_bindings(const struct scryer_LeafAnswer *leaf_answer,
-                                                     struct scryer_Bindings **bindings);
+                                                     struct scryer_Term **bindings_term);
 
 /**
  * Drops a [`Bindings`].
